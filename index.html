@@ -82,7 +82,7 @@
 .x-foot .x-wrap{padding-block:26px;display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between}
 .x-foot p{margin:0;max-width:80ch}
 .x-lb{position:fixed;inset:0;z-index:1000;background:rgba(5,5,5,.96);display:none;align-items:center;justify-content:center}
-.x-lb.on{display:flex}
+.x-lb.on{display:flex;touch-action:pan-y pinch-zoom}
 .x-lb img{max-width:92vw;max-height:84vh;object-fit:contain}
 .x-lb button{position:absolute;background:transparent;color:#fff;border:2px solid rgba(255,255,255,.3);width:50px;height:50px;font:400 24px/1 var(--font);cursor:pointer}
 .x-lb button:hover{border-color:var(--red);background:var(--red)}
@@ -231,6 +231,17 @@
   lb.querySelector(".p").onclick = () => show(i-1);
   lb.querySelector(".n").onclick = () => show(i+1);
   lb.addEventListener("click", e => { if (e.target === lb) close(); });
+  let sx = null, sy = 0, dx = 0, horiz = false;
+  lb.addEventListener("touchstart", e => { if (e.touches.length !== 1) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; horiz = false; img.style.transition = "none"; }, {passive: true});
+  lb.addEventListener("touchmove", e => { if (sx === null || e.touches.length !== 1) return; dx = e.touches[0].clientX - sx; horiz = horiz || Math.abs(dx) > Math.abs(e.touches[0].clientY - sy); if (horiz) img.style.transform = "translateX(" + dx + "px)"; }, {passive: true});
+  lb.addEventListener("touchend", () => {
+    if (sx === null) return; sx = null; img.style.transition = "transform .22s ease";
+    if (horiz && Math.abs(dx) > 50 && srcs.length > 1) {
+      const dir = dx < 0 ? 1 : -1;
+      img.style.transform = "translateX(" + (-dir * 100) + "vw)";
+      setTimeout(() => { img.style.transition = "none"; show(i + dir); img.style.transform = "translateX(" + (dir * 100) + "vw)"; requestAnimationFrame(() => requestAnimationFrame(() => { img.style.transition = "transform .22s ease"; img.style.transform = ""; })); }, 200);
+    } else img.style.transform = "";
+  });
   document.addEventListener("keydown", e => {
     if (!lb.classList.contains("on")) return;
     if (e.key === "Escape") close(); if (e.key === "ArrowRight") show(i+1); if (e.key === "ArrowLeft") show(i-1);
